@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rudra's Vision 3.0</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<style>
+:root{--red:#e50914;--bg:#000;--card:#0b0b0c;--text:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Roboto,Arial;background:var(--bg);color:var(--text)}
+.header{display:flex;align-items:center;padding:12px;gap:12px}
+.logo img{width:56px;height:56px;border-radius:12px;filter:drop-shadow(0 0 18px rgba(229,9,20,0.8))}
+.container{max-width:980px;margin:12px auto;padding:12px}
+.card{background:linear-gradient(180deg,#0b0b0c,#0f0f10);padding:14px;border-radius:12px;margin-top:12px;border:1px solid rgba(229,9,20,0.06)}
+.btn{background:transparent;color:var(--text);padding:10px 14px;border-radius:6px;border:2px solid var(--red);cursor:pointer;font-weight:700;box-shadow:0 6px 20px rgba(229,9,20,0.06)}
+.note img{width:100%;border:2px solid var(--red);display:block}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+.day{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);text-align:center;cursor:pointer}
+.day.marked{background:var(--red);color:#000;font-weight:700}
+.splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#000;z-index:9999}
+.splash img{width:140px;height:140px;filter:drop-shadow(0 0 22px rgba(229,9,20,0.8))}
+.splash h1{color:var(--red);text-shadow:0 0 18px rgba(229,9,20,0.6);margin-top:12px}
+.video-wrap{margin-top:12px;max-width:640px;width:90%}
+.tap-overlay{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:40px;pointer-events:none}
+.tap-btn{background:rgba(0,0,0,0.6);border:2px solid var(--red);color:var(--text);padding:10px 16px;border-radius:8px;pointer-events:auto;cursor:pointer}
+.hidden{display:none}
+@media(max-width:600px){ .logo img{width:48px;height:48px} }
+</style>
+</head>
+<body>
+<div class="splash" id="splash">
+  <img id="splashLogo" src="icons/icon-512.png" alt="R">
+  <h1>Rudra's Vision</h1>
+  <div class="video-wrap">
+    <video id="intro" src="assets/intro.mp4" playsinline autoplay muted></video>
+  </div>
+  <div class="tap-overlay" id="tapOverlay" style="display:none">
+    <button id="tapContinue" class="tap-btn">Tap to Continue</button>
+  </div>
+</div>
+
+<header class="header">
+  <div class="logo"><img id="topLogo" src="icons/icon-192.png" alt="logo"/></div>
+  <div style="font-weight:800">Rudra's Vision</div>
+  <div style="margin-left:auto">
+    <button id="installBtn" class="btn">Install</button>
+  </div>
+</header>
+
+<main class="container" id="app" style="display:none">
+  <section class="card" id="loginCard">
+    <h2>Sign in</h2>
+    <input id="pw" type="password" placeholder="Enter password" style="padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)"/>
+    <div style="margin-top:12px">
+      <button id="loginBtn" class="btn">Unlock</button>
+      <button id="clearBtn" class="btn">Clear local data</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="dashboard">
+    <h3>Dashboard</h3>
+    <p>Quick add note</p>
+    <input type="text" id="noteTitle" placeholder="Title" style="padding:10px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)">
+    <textarea id="noteBody" rows="4" placeholder="Type a note..." style="width:100%;margin-top:8px;padding:10px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)"></textarea>
+    <div style="margin-top:10px"><button id="saveNote" class="btn">Save Note</button></div>
+  </section>
+
+  <section class="card hidden" id="notes">
+    <h3>Notes / Files</h3>
+    <input id="fileInput" type="file" accept="image/*,application/pdf,text/plain" multiple>
+    <button id="saveFiles" class="btn" style="margin-top:8px">Save Files</button>
+    <div id="filePreview"></div>
+  </section>
+
+  <section class="card hidden" id="calendarCard">
+    <h3>Attendance Calendar</h3>
+    <div id="calendar" class="calendar"></div>
+    <p>Total days marked: <span id="totalMarked">0</span></p>
+  </section>
+
+  <section class="card hidden" id="reminders">
+    <h3>Reminders</h3>
+    <input id="remDate" type="date" style="padding:8px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04)">
+    <input id="remTime" type="time" style="padding:8px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04)">
+    <input id="remTitle" placeholder="Reminder title" style="padding:8px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04)">
+    <div style="margin-top:8px"><button id="addRem" class="btn">Add reminder</button></div>
+    <div id="remList" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card hidden" id="settings">
+    <h3>Settings</h3>
+    <div style="margin-top:8px">
+      <label>Change intro video</label><input id="introUpload" type="file" accept="video/*">
+    </div>
+    <div style="margin-top:8px">
+      <label>Change logo (replaces header)</label><input id="logoUpload" type="file" accept="image/*">
+    </div>
+    <div style="margin-top:8px">
+      <label>Change password</label><input id="newPw" placeholder="New password"><button id="changePw" class="btn">Change</button>
+    </div>
+    <div style="margin-top:8px">
+      <button id="switchTheme" class="btn">Switch Theme</button>
+    </div>
+  </section>
+</main>
+
+<script>
+// local helpers
+const APP='RudrasVision_v3';
+const lk=k=>APP+'::'+k;
+const save=(k,v)=>localStorage.setItem(lk(k),JSON.stringify(v));
+const load=(k,d)=>{const v=localStorage.getItem(lk(k));return v?JSON.parse(v):d;};
+
+// elements
+const splash=document.getElementById('splash');
+const intro=document.getElementById('intro');
+const tapOverlay=document.getElementById('tapOverlay');
+const tapContinue=document.getElementById('tapContinue');
+const app=document.getElementById('app');
+const pwInput=document.getElementById('pw');
+
+let password = load('password','8055');
+
+// show tap after video plays 5s or if autoplay blocked
+intro.addEventListener('play', ()=>{
+  setTimeout(()=>{ tapOverlay.style.display='flex'; }, 4000);
+});
+intro.addEventListener('ended', ()=>{ tapOverlay.style.display='flex'; });
+intro.addEventListener('error', ()=>{ tapOverlay.style.display='flex'; });
+
+tapContinue.addEventListener('click', ()=>{
+  hideSplashAndShowApp();
+});
+
+function hideSplashAndShowApp(){
+  splash.classList.add('hidden');
+  app.style.display='block';
+  showLogin();
+  // if uploaded intro saved, ensure it will play next time too
+}
+
+// Install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt=e; document.getElementById('installBtn').style.display='inline-block'; });
+document.getElementById('installBtn').addEventListener('click', async ()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); const choice = await deferredPrompt.userChoice; if(choice.outcome==='accepted') alert('App installed'); deferredPrompt=null; });
+
+function showLogin(){
+  document.getElementById('loginCard').style.display='block';
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('notes').classList.add('hidden');
+  document.getElementById('calendarCard').classList.add('hidden');
+  document.getElementById('reminders').classList.add('hidden');
+  document.getElementById('settings').classList.add('hidden');
+}
+
+document.getElementById('loginBtn').addEventListener('click', ()=>{
+  const v=pwInput.value||'';
+  if(v===password){ openMain(); } else alert('Incorrect password');
+});
+
+function openMain(){
+  document.getElementById('loginCard').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  document.getElementById('notes').classList.remove('hidden');
+  document.getElementById('calendarCard').classList.remove('hidden');
+  document.getElementById('reminders').classList.remove('hidden');
+  document.getElementById('settings').classList.remove('hidden');
+  renderCalendar(); renderNotes(); renderReminders(); scheduleAll();
+}
+
+// Files/notes
+document.getElementById('saveFiles').addEventListener('click', async ()=>{
+  const input=document.getElementById('fileInput'); const files=Array.from(input.files); const stored=load('files',[]);
+  for(const f of files){ const data=await toDataURL(f); stored.push({id:'f_'+Date.now(),name:f.name,type:f.type,data}); }
+  save('files',stored); input.value=''; renderNotes();
+});
+
+function toDataURL(f){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f); }); }
+
+function renderNotes(){
+  const list=load('files',[]); const out=document.getElementById('filePreview'); out.innerHTML='';
+  list.forEach(it=>{ const el=document.createElement('div'); el.className='card note'; el.style.marginTop='8px'; el.innerHTML=`<div><strong>${it.name}</strong></div>`;
+    if(it.type.startsWith('image')){ const img=document.createElement('img'); img.src=it.data; el.appendChild(img); }
+    else if(it.type==='application/pdf'){ const a=document.createElement('a'); a.href=it.data; a.textContent='Open PDF'; a.target='_blank'; el.appendChild(a); }
+    else if(it.type.startsWith('text')){ const p=document.createElement('pre'); p.textContent=atob(it.data.split(',')[1]); el.appendChild(p); }
+    out.appendChild(el);
+  });
+}
+
+// calendar
+function renderCalendar(){ const grid=document.getElementById('calendar'); grid.innerHTML=''; const now=new Date(); const y=now.getFullYear(), m=now.getMonth(); const first=new Date(y,m,1); const start=first.getDay(); for(let i=0;i<start;i++){ const e=document.createElement('div'); e.className='day'; grid.appendChild(e); } const days=new Date(y,m+1,0).getDate(); const marks=load('marks',[]); for(let d=1; d<=days; d++){ const cell=document.createElement('div'); cell.className='day'; cell.textContent=d; const id=`${y}-${m+1}-${d}`; if(marks.includes(id)) cell.classList.add('marked'); cell.addEventListener('click', ()=>{ toggleMark(id); renderCalendar(); }); grid.appendChild(cell); } document.getElementById('totalMarked').textContent = load('marks',[]).length; } function toggleMark(id){ let marks=load('marks',[]); if(marks.includes(id)) marks=marks.filter(x=>x!==id); else marks.push(id); save('marks',marks); }
+
+// reminders
+document.getElementById('addRem').addEventListener('click', ()=>{ const date=document.getElementById('remDate').value; const time=document.getElementById('remTime').value; const title=document.getElementById('remTitle').value; if(!date||!time||!title) return alert('Fill all fields'); const list=load('reminders',[]); list.push({id:'r_'+Date.now(),date,time,title}); save('reminders',list); renderReminders(); scheduleAll(); }); function renderReminders(){ const out=document.getElementById('remList'); out.innerHTML=''; const list=load('reminders',[]); if(!list.length){ out.textContent='No reminders'; return; } list.forEach(r=>{ const el=document.createElement('div'); el.className='card'; el.style.marginTop='8px'; el.innerHTML=`<div><strong>${r.title}</strong><div>${r.date} ${r.time}</div></div>`; out.appendChild(el); }); } function scheduleAll(){ const rem=load('reminders',[]); const now=Date.now(); for(const r of rem){ const when=new Date(r.date+'T'+r.time).getTime(); if(when>now){ setTimeout(()=> triggerReminder(r), when-now); } } } function triggerReminder(r){ if(window.Notification && Notification.permission==='granted'){ navigator.serviceWorker.ready.then(reg=> reg.showNotification(r.title,{body:r.date+' '+r.time, icon:'icons/icon-192.png', vibrate:[200,100,200]})); } else alert(r.title+' at '+r.date+' '+r.time); }
+
+// settings: intro upload, logo, password, theme
+document.getElementById('introUpload').addEventListener('change', async (e)=>{ const f=e.target.files[0]; if(!f) return; const d=await toDataURL(f); save('intro', d); intro.src = d; alert('Intro uploaded and saved locally.'); }); document.getElementById('logoUpload').addEventListener('change', async (e)=>{ const f=e.target.files[0]; if(!f) return; const d=await toDataURL(f); save('logo', d); document.getElementById('topLogo').src=d; document.getElementById('splashLogo').src=d; alert('Logo saved.'); }); document.getElementById('changePw').addEventListener('click', ()=>{ const np=document.getElementById('newPw').value.trim(); if(!np) return alert('Enter new password'); password=np; save('password',np); alert('Password changed'); }); document.getElementById('switchTheme').addEventListener('click', ()=>{ const t=load('theme','dark')==='dark'?'light':'dark'; save('theme',t); alert('Theme toggled (reload to apply)'); });
+
+# load saved intro/logo
+const savedIntro = load('intro', null); if(savedIntro) intro.src = savedIntro;
+const savedLogo = load('logo',null); if(savedLogo){ document.getElementById('topLogo').src = savedLogo; document.getElementById('splashLogo').src = savedLogo; }
+
+# notifications permission
+if(window.Notification && Notification.permission!=='granted') Notification.requestPermission();
+window.addEventListener('load', ()=>{ setTimeout(()=>{ if(intro.paused){ document.getElementById('tapOverlay').style.display='flex'; } },1200); scheduleAll(); });
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+
+</script>
+</body>
+</html>
